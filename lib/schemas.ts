@@ -49,6 +49,12 @@ const recipientSchema = z.object({
   signingOrder: z.number().int().min(1).max(50),
 });
 
+const uniqueFieldKeys = (body: { fields?: Array<{ key: string }> }) => {
+  if (!body.fields) return true;
+  const keys = body.fields.map((field) => field.key);
+  return new Set(keys).size === keys.length;
+};
+
 const uniqueRecipients = (body: {
   recipients?: Array<{ email: string }>;
 }) => {
@@ -77,7 +83,7 @@ export const schemas = {
     description: z.string().trim().max(600).default(""),
     document: documentSchema,
     fields: z.array(fieldSchema).min(1).max(MAX_FIELDS),
-  }),
+  }).refine(uniqueFieldKeys, { message: "Duplicate field key" }),
   templateUpdate: z
     .object({
       name: z.string().trim().min(2).max(100).optional(),
@@ -86,7 +92,8 @@ export const schemas = {
     })
     .refine((body) => Object.keys(body).length > 0, {
       message: "Nothing to update",
-    }),
+    })
+    .refine(uniqueFieldKeys, { message: "Duplicate field key" }),
   envelopeCreate: z
     .object({
       title: z.string().trim().min(2).max(120),
@@ -105,7 +112,11 @@ export const schemas = {
       (body) => Boolean(body.templateId || (body.document && body.fields)),
       { message: "Choose a template or provide a document with fields" },
     )
-    .refine(uniqueRecipients, { message: "Duplicate recipient email" }),
+    .refine(uniqueRecipients, { message: "Duplicate recipient email" })
+    .refine((body) => body.recipients.some((item) => item.role === "signer"), {
+      message: "Add at least one signer",
+    })
+    .refine(uniqueFieldKeys, { message: "Duplicate field key" }),
   envelopeUpdate: z
     .object({
       title: z.string().trim().min(2).max(120).optional(),

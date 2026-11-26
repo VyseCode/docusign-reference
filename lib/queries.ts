@@ -1,4 +1,4 @@
-import { Types } from "mongoose";
+import { Types, type HydratedDocument } from "mongoose";
 import { Template } from "@/models/Template";
 import { Envelope } from "@/models/Envelope";
 import { AuditEvent } from "@/models/AuditEvent";
@@ -207,7 +207,7 @@ export async function listTemplates(
 export async function getTemplateForUser(
   id: string,
   ownerId: string,
-): Promise<ITemplate | null> {
+): Promise<HydratedDocument<ITemplate> | null> {
   if (!Types.ObjectId.isValid(id)) return null;
   return Template.findOne({ _id: id, owner: ownerId });
 }
@@ -258,7 +258,7 @@ export async function listEnvelopes(
 export async function getEnvelopeForUser(
   id: string,
   senderId: string,
-): Promise<IEnvelope | null> {
+): Promise<HydratedDocument<IEnvelope> | null> {
   if (!Types.ObjectId.isValid(id)) return null;
   return Envelope.findOne({ _id: id, sender: senderId });
 }
