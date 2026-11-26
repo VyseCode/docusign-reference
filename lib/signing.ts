@@ -30,14 +30,13 @@ export function tokenStatus(
 ): "ok" | "expired" | "closed" | "responded" {
   const { envelope, recipient } = resolved;
   if (
-    envelope.status !== "sent" ||
     recipient.status === "completed" ||
-    recipient.status === "declined"
+    recipient.status === "declined" ||
+    envelope.status === "completed"
   ) {
-    return envelope.status === "completed" && recipient.status === "completed"
-      ? "responded"
-      : "closed";
+    return "responded";
   }
+  if (envelope.status !== "sent") return "closed";
   if (!recipient.tokenExpiresAt || recipient.tokenExpiresAt.getTime() < Date.now()) {
     return "expired";
   }
